@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://soc-backend.johndominicklimpag.workers.dev https://internetdb.shodan.io https://rdap.org https://*.rdap.org https://otx.alienvault.com; frame-src 'self' blob: data: about:; object-src 'none'; base-uri 'self'; form-action 'none'"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>JDLThreatIntel v3 — SOC Investigation Platform</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNSIgZmlsbD0iIzA2MGMxOCIvPjxwb2x5Z29uIHBvaW50cz0iMTYsNCAyNywxMCAyNywyMiAxNiwyOCA1LDIyIDUsMTAiIHN0cm9rZT0iIzViN2NmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIGZpbGw9InJnYmEoOTEsMTI0LDI1NSwwLjE1KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwb2x5Z29uIHBvaW50cz0iMTYsOCAyMywxMiAyMywyMCAxNiwyNCA5LDIwIDksMTIiIHN0cm9rZT0iIzA2YzhlMCIgc3Ryb2tlLXdpZHRoPSIwLjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIG9wYWNpdHk9IjAuNzUiLz48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIzIiBmaWxsPSIjNWI3Y2ZmIi8+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMS4zIiBmaWxsPSIjMDZjOGUwIi8+PGxpbmUgeDE9IjE2IiB5MT0iNCIgeDI9IjE2IiB5Mj0iOCIgc3Ryb2tlPSIjMDZjOGUwIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxsaW5lIHgxPSIxNiIgeTE9IjI0IiB4Mj0iMTYiIHkyPSIyOCIgc3Ryb2tlPSIjMDZjOGUwIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxsaW5lIHgxPSI1IiB5MT0iMTAiIHgyPSI5IiB5Mj0iMTIiIHN0cm9rZT0iIzA2YzhlMCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48bGluZSB4MT0iMjMiIHkxPSIyMCIgeDI9IjI3IiB5Mj0iMjIiIHN0cm9rZT0iIzA2YzhlMCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48bGluZSB4MT0iNSIgeTE9IjIyIiB4Mj0iOSIgeTI9IjIwIiBzdHJva2U9IiMwNmM4ZTAiIHN0cm9rZS13aWR0aD0iMS4zIi8+PGxpbmUgeDE9IjIzIiB5MT0iMTIiIHgyPSIyNyIgeTI9IjEwIiBzdHJva2U9IiMwNmM4ZTAiIHN0cm9rZS13aWR0aD0iMS4zIi8+PC9zdmc+" />
@@ -1945,6 +1946,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue-border)!importan
           <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
           PCAP Analysis
         </button>
+        <button class="tab-btn" id="tab-btn-work" onclick="switchMainTab('work')">🔎 Investigate</button>
+        <button class="tab-btn" id="tab-btn-email" onclick="switchMainTab('email')">✉ Email</button>
+        <button class="tab-btn" id="tab-btn-detect" onclick="switchMainTab('detect')">🎯 Detect &amp; Case</button>
       </div>
 
       <div class="tab-content">
@@ -2091,6 +2095,44 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue-border)!importan
             </div>
           </div>
         </div>
+
+<style id="wb-style">
+.wb-in{width:100%;background:var(--bg-base);color:var(--text-primary);border:1px solid var(--border-soft);border-radius:8px;padding:9px;font:12px 'JetBrains Mono',monospace;min-height:110px;resize:vertical}
+.wb-i{background:var(--bg-base);color:var(--text-primary);border:1px solid var(--border-soft);border-radius:6px;padding:4px 7px;font:11px 'JetBrains Mono',monospace;width:100%;min-width:90px}
+.wb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.wb-pill{font:700 10px 'JetBrains Mono',monospace;padding:2px 8px;border-radius:5px;border:1px solid var(--border-mid)}
+.wb-m{color:var(--red);border-color:var(--red)}.wb-s{color:var(--orange);border-color:var(--orange)}.wb-c{color:var(--green);border-color:var(--green)}.wb-u{color:var(--text-dim)}
+.wb-pre{background:var(--bg-base);border:1px solid var(--border-soft);border-radius:8px;padding:10px;overflow:auto;font:11px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-all;margin:6px 0;color:var(--text-primary)}
+.wb-pv a{font-size:10px;margin-right:7px;color:var(--cyan);text-decoration:none}.wb-note{color:var(--text-dim);font-size:11px;margin-top:6px}
+</style>
+<div class="tab-panel" id="tp-work">
+ <div class="card mbottom"><div class="card-header"><div class="card-title"><div class="card-title-bar blue"></div>Bulk IOC Input — hashes, IPs, domains, URLs, emails, CVEs</div></div>
+  <div class="card-body"><textarea id="wb-in" class="wb-in" placeholder="Paste any text. hxxp:// and [.] are refanged automatically."></textarea>
+  <div class="wb-row"><button class="copy-btn" onclick="WB.extract()">Extract &amp; Add</button><button class="copy-btn" onclick="WB.enrich()">Enrich Queue</button>
+  <button class="copy-btn" onclick="WB.copyDefanged()">Copy Defanged</button><button class="copy-btn" onclick="WB.clear()">Clear</button>
+  <label class="wb-note"><input type="checkbox" id="wb-priv" checked> skip private IPs</label><span id="wb-prog" class="wb-note"></span></div>
+  <div class="wb-note">Enrichment: Worker (VT hash, AbuseIPDB) + Shodan InternetDB, RDAP domain age, AlienVault OTX (keyless). Sequential queue with 429 back-off.</div></div></div>
+ <div class="card mbottom"><div class="card-header"><div class="card-title"><div class="card-title-bar cyan"></div>Indicators &amp; Consensus Verdict</div></div>
+  <div class="tbl-wrap" style="padding:0 14px 14px"><table class="tbl"><thead><tr><th>Type</th><th>Indicator</th><th>Intel</th><th>Verdict</th><th>Override</th><th>Tags / Notes</th><th>Pivot</th></tr></thead><tbody id="wb-tb"><tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:18px">No indicators yet</td></tr></tbody></table></div></div>
+ <div class="card"><div class="card-header"><div class="card-title"><div class="card-title-bar orange"></div>Decoder &amp; Entropy</div></div>
+  <div class="card-body"><textarea id="dc-in" class="wb-in" style="min-height:70px" placeholder="base64 / hex / URL-encoded / PowerShell -enc string"></textarea>
+  <div class="wb-row"><button class="copy-btn" onclick="WB.dec('b64')">Base64</button><button class="copy-btn" onclick="WB.dec('hex')">Hex</button><button class="copy-btn" onclick="WB.dec('url')">URL</button><button class="copy-btn" onclick="WB.dec('ps')">PowerShell -enc</button><button class="copy-btn" onclick="WB.dec('ent')">Entropy / DGA</button></div>
+  <div class="wb-pre" id="dc-out">—</div></div></div>
+</div>
+<div class="tab-panel" id="tp-email">
+ <div class="card mbottom"><div class="card-header"><div class="card-title"><div class="card-title-bar red"></div>Email Header &amp; Phishing Analyzer</div></div>
+ <div class="card-body"><textarea id="em-in" class="wb-in" style="min-height:180px" placeholder="Paste raw headers (optionally followed by a blank line and the body)."></textarea>
+ <div class="wb-row"><button class="copy-btn" onclick="WB.email()">Analyze</button><button class="copy-btn" onclick="WB.emailPush()">Push IOCs to Bulk List</button></div></div></div>
+ <div id="em-out"></div>
+</div>
+<div class="tab-panel" id="tp-detect">
+ <div class="card mbottom"><div class="card-header"><div class="card-title"><div class="card-title-bar green"></div>Detection Rules (Sigma · SPL · KQL · Elastic)</div>
+  <div class="card-actions"><button class="copy-btn" onclick="WB.rules()">Regenerate</button><button class="copy-btn" onclick="WB.navLayer()">⬇ ATT&amp;CK Navigator layer</button></div></div>
+  <div class="card-body" id="dt-out"><div class="wb-note">Click Regenerate after adding IOCs.</div></div></div>
+ <div class="card"><div class="card-header"><div class="card-title"><div class="card-title-bar blue"></div>Case Management</div>
+  <div class="card-actions"><button class="copy-btn" onclick="WB.saveCase()">⬇ Save case JSON</button><label class="copy-btn" style="cursor:pointer">Load case<input type="file" accept=".json" hidden onchange="WB.loadCase(this)"></label><button class="copy-btn" onclick="WB.stix()">⬇ STIX 2.1</button></div></div>
+  <div class="card-body"><div class="wb-note">Timeline</div><div class="wb-pre" id="tl-out" style="max-height:220px">—</div></div></div>
+</div>
 
         <!-- CONTAINMENT TAB -->
         <div class="tab-panel" id="tp-containment">
@@ -2453,7 +2495,7 @@ function newSession(){
 
 // ── TAB SWITCHING ─────────────────────────────────────────────────────
 function switchMainTab(id){
-  ['overview','sandbox','network','ioc','containment','pcap'].forEach(t=>{
+  ['overview','sandbox','network','ioc','containment','pcap','work','email','detect'].forEach(t=>{
     const tp = document.getElementById('tp-'+t);
     const tb = document.getElementById('tab-btn-'+t);
     const sn = document.getElementById('snav-'+t);
@@ -3579,7 +3621,8 @@ ${getRptCSS(true)}
 @media(prefers-color-scheme:light){${getRptCSS(false)}}
 </style>
 </head>
-<body>${body}</body>
+<body>${body}
+</body>
 </html>`;
 
   const fname = caseId + '_' + (state.vtData?.data?.id||'report').substring(0,8) + '.html';
@@ -4340,6 +4383,154 @@ function resetPCAP() {
     if(typeof orig !== 'function') return;
     window.buildReport = function(){ const r = orig.apply(this, arguments); try{ appendPlan(); }catch(e){} return r; };
   });
+})();
+</script>
+<script id="wb-module">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), E=s=>esc(s);
+const W={items:[],log:[]};
+const BADEXT=/\.(exe|dll|txt|png|jpe?g|gif|js|css|php|html?|aspx?|zip|pdf|docx?|xlsx?|ps1|bat|cmd|log|json|xml|py|sh|bin|tmp|dat|lnk|vbs)$/i;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function note(m){W.log.push(new Date().toISOString().slice(11,19)+'Z '+m);const t=$('tl-out');if(t)t.textContent=W.log.join('\n')||'—';}
+function refang(s){return s.replace(/hxxp/gi,'http').replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)/gi,'.').replace(/\[:\]/g,':').replace(/\[@\]|\[at\]|\(at\)/gi,'@').replace(/\[\/\]/g,'/');}
+function defang(v,t){if(t==='URL')return v.replace(/^http/i,'hxxp').replace(/\./g,'[.]');if(t==='IPv4'||t==='Domain'||t==='Email')return v.replace(/\./g,'[.]').replace('@','[@]');return v;}
+function priv(ip){const p=ip.split('.').map(Number);return p[0]===10||p[0]===127||p[0]===0||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168)||(p[0]===169&&p[1]===254)||p[0]>=224;}
+function parse(raw){
+  let t=refang(raw);const o={};const add=(ty,v)=>{o[ty+'|'+v]={type:ty,value:v}};let m,re;
+  re=/\bhttps?:\/\/[^\s"'<>)\]]+/gi;while((m=re.exec(t)))add('URL',m[0].replace(/[.,;]+$/,''));t=t.replace(re,' ');
+  re=/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}\b/g;while((m=re.exec(t)))add('Email',m[0].toLowerCase());t=t.replace(re,' ');
+  re=/\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b/g;while((m=re.exec(t)))add('IPv4',m[0]);t=t.replace(re,' ');
+  [['SHA256',64],['SHA1',40],['MD5',32]].forEach(([n,l])=>{re=new RegExp('\\b[a-fA-F0-9]{'+l+'}\\b','g');while((m=re.exec(t)))add(n,m[0].toLowerCase());t=t.replace(re,' ');});
+  re=/\bCVE-\d{4}-\d{4,7}\b/gi;while((m=re.exec(t)))add('CVE',m[0].toUpperCase());t=t.replace(re,' ');
+  re=/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\b/gi;while((m=re.exec(t))){const d=m[0].toLowerCase();if(!BADEXT.test(d)&&!/^\d+(\.\d+)+$/.test(d))add('Domain',d);}
+  Object.values(o).slice().forEach(x=>{try{if(x.type==='URL')add('Domain',new URL(x.value).hostname.toLowerCase());if(x.type==='Email')add('Domain',x.value.split('@')[1]);}catch(e){}});
+  return Object.values(o).filter(x=>!(x.type==='IPv4'&&$('wb-priv').checked&&priv(x.value)));
+}
+function pivots(x){const v=x.value,e=encodeURIComponent(v);let L=[];
+  if(x.type==='IPv4')L=[['VT','https://www.virustotal.com/gui/ip-address/'+v],['AbuseIPDB','https://www.abuseipdb.com/check/'+v],['GreyNoise','https://viz.greynoise.io/ip/'+v],['Shodan','https://www.shodan.io/host/'+v],['OTX','https://otx.alienvault.com/indicator/ip/'+v]];
+  else if(x.type==='Domain')L=[['VT','https://www.virustotal.com/gui/domain/'+v],['urlscan','https://urlscan.io/search/#domain%3A'+e],['crt.sh','https://crt.sh/?q='+e],['OTX','https://otx.alienvault.com/indicator/domain/'+v],['WHOIS','https://who.is/whois/'+v]];
+  else if(x.type==='URL')L=[['VT','https://www.virustotal.com/gui/search/'+e],['urlscan','https://urlscan.io/search/#'+encodeURIComponent('page.url:"'+v+'"')],['URLhaus','https://urlhaus.abuse.ch/browse.php?search='+e]];
+  else if(/^(MD5|SHA1|SHA256)$/.test(x.type))L=[['VT','https://www.virustotal.com/gui/file/'+v],['Bazaar','https://bazaar.abuse.ch/browse.php?search='+v],['OTX','https://otx.alienvault.com/indicator/file/'+v]];
+  else if(x.type==='CVE')L=[['NVD','https://nvd.nist.gov/vuln/detail/'+v],['KEV','https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext='+v]];
+  return L.map(p=>'<a href="'+E(p[1])+'" target="_blank" rel="noopener noreferrer">'+p[0]+'</a>').join('');}
+function verdict(x){
+  if(x.override)return x.override;
+  const d=x.enr||{};let s=0,any=false;
+  if(d.abuse!=null){any=true;s+=d.abuse>=75?3:d.abuse>=25?1:0;}
+  if(d.vt!=null){any=true;s+=d.vt>=5?3:d.vt>=1?1:0;}
+  if(d.otx!=null){any=true;s+=d.otx>=3?2:d.otx>=1?1:0;}
+  if(d.vulns>0)s+=1;
+  if(d.mb){any=true;s+=3;}if(d.uh){any=true;s+=3;}
+  if(d.gn){any=true;if(/malicious/.test(d.gn))s+=2;else if(/benign/.test(d.gn))s-=1;}
+  if(x.us&&x.us.state==='done'){any=true;s+=x.us.mal?3:0;}
+  if(d.age!=null){any=true;s+=d.age<30?2:d.age<180?1:0;}
+  return !any?'Unknown':s>=3?'Malicious':s>=1?'Suspicious':'Clean';}
+const vc={Malicious:'wb-m',Suspicious:'wb-s',Clean:'wb-c',Unknown:'wb-u'};
+function usHtml(x){if(!x.us||!/^[0-9a-f-]{36}$/i.test(x.us.uuid))return '';const u=x.us.uuid;return '<br><a href="https://urlscan.io/result/'+u+'/" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">urlscan '+(x.us.state==='done'?'score '+E(x.us.score):'pending…')+'</a>'+(x.us.state==='done'?'<br><img src="https://urlscan.io/screenshots/'+u+'.png" alt="screenshot" style="max-width:170px;border-radius:6px;margin-top:4px">':'');}
+function intel(x){const d=x.enr;if(!d)return '<span class="wb-note">not enriched</span>';const a=[];
+  if(d.abuse!=null)a.push('Abuse '+d.abuse+'%');if(d.vt!=null)a.push('VT '+d.vt+' mal');if(d.otx!=null)a.push('OTX '+d.otx+' pulses');
+  if(d.age!=null)a.push('age '+d.age+'d');if(d.ports)a.push('ports '+d.ports);if(d.vulns)a.push(d.vulns+' CVEs');if(d.tags)a.push(d.tags);if(d.gn)a.push('GreyNoise '+d.gn+(d.gnNoise?' (noise)':''));if(d.mb)a.push('Bazaar: '+d.mb);if(d.uh)a.push('URLhaus: '+d.uh);if(d.err)a.push('⚠ '+d.err);
+  return E(a.join(' · ')||'no data')+usHtml(x);}
+function render(){
+  const tb=$('wb-tb');if(!W.items.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:18px">No indicators yet</td></tr>';return;}
+  tb.innerHTML=W.items.map((x,i)=>{const v=verdict(x);return '<tr><td><span class="wb-pill">'+x.type+'</span></td><td style="word-break:break-all">'+E(x.value)+'</td><td>'+intel(x)+'</td><td><span class="wb-pill '+vc[v]+'">'+v+'</span></td>'+
+   '<td><select class="wb-i" data-i="'+i+'" data-k="override"><option value="">auto</option>'+['Malicious','Suspicious','Clean'].map(o=>'<option'+(x.override===o?' selected':'')+'>'+o+'</option>').join('')+'</select></td>'+
+   '<td><input class="wb-i" data-i="'+i+'" data-k="tags" placeholder="tags" value="'+E(x.tags||'')+'"><input class="wb-i" style="margin-top:3px" data-i="'+i+'" data-k="notes" placeholder="notes" value="'+E(x.notes||'')+'"></td><td class="wb-pv">'+pivots(x)+(x.type==='URL'?' <a href="#" onclick="WB.urlscan('+i+');return false">urlscan-submit</a>':'')+'</td></tr>';}).join('');
+}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.k!==undefined&&t.dataset.i!==undefined){const x=W.items[+t.dataset.i];if(x){x[t.dataset.k]=t.value;note((t.dataset.k==='override'?'verdict override → ':t.dataset.k+' set on ')+x.value);render();}}});
+function mergeState(){try{const s=state.iocs;W.items.forEach(x=>{const k=x.type==='IPv4'?'ips':x.type==='Domain'?'domains':/^(MD5|SHA1|SHA256)$/.test(x.type)?'hashes':null;if(k&&!s[k].includes(x.value))s[k].push(x.value);});updateIOC();}catch(e){}}
+async function jget(url,opt){let r=await fetch(url,opt||{});if(r.status===429){await sleep(15000);r=await fetch(url,opt||{});}if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function enrichOne(x){const d=x.enr={};
+  try{
+    if(x.type==='IPv4'){
+      try{const j=await jget(WORKER+'/abuseipdb/'+encodeURIComponent(x.value));if(j&&j.data){d.abuse=j.data.abuseConfidenceScore;state.ipData[x.value]=j.data;}}catch(e){d.err='AbuseIPDB '+e.message;}
+      try{const j=await jget(WORKER+'/greynoise/'+encodeURIComponent(x.value));d.gn=j.riot?'benign (RIOT)':(j.classification||'unknown');d.gnNoise=!!j.noise;}catch(e){}
+      try{const j=await jget('https://internetdb.shodan.io/'+encodeURIComponent(x.value));d.ports=(j.ports||[]).slice(0,6).join(',');d.vulns=(j.vulns||[]).length;d.tags=(j.tags||[]).join(',');}catch(e){}
+      try{const j=await jget('https://otx.alienvault.com/api/v1/indicators/IPv4/'+x.value+'/general');d.otx=j.pulse_info?j.pulse_info.count:0;}catch(e){}
+    }else if(x.type==='Domain'){
+      try{const j=await jget(WORKER+'/vt-domain/'+encodeURIComponent(x.value));const st=j&&j.data&&j.data.attributes&&j.data.attributes.last_analysis_stats;if(st)d.vt=st.malicious||0;}catch(e){}
+      try{const j=await jget('https://rdap.org/domain/'+encodeURIComponent(x.value));const ev=(j.events||[]).find(e=>e.eventAction==='registration');if(ev)d.age=Math.floor((Date.now()-new Date(ev.eventDate))/864e5);}catch(e){}
+      try{const j=await jget('https://otx.alienvault.com/api/v1/indicators/domain/'+encodeURIComponent(x.value)+'/general');d.otx=j.pulse_info?j.pulse_info.count:0;}catch(e){}
+    }else if(/^(MD5|SHA1|SHA256)$/.test(x.type)){
+      try{const j=await jget(WORKER+'/vt/'+encodeURIComponent(x.value));const st=j&&j.data&&j.data.attributes&&j.data.attributes.last_analysis_stats;if(st)d.vt=st.malicious||0;}catch(e){d.err='VT '+e.message;}
+      try{const j=await jget(WORKER+'/bazaar/'+encodeURIComponent(x.value));if(j&&j.query_status==='ok'){d.mb=(j.data&&j.data[0]&&(j.data[0].signature||'known malware'))||'known malware';}}catch(e){}
+    }else if(x.type==='URL'){
+      try{const j=await jget(WORKER+'/vt-url/'+encodeURIComponent(x.value));const st=j&&j.data&&j.data.attributes&&j.data.attributes.last_analysis_stats;if(st)d.vt=st.malicious||0;}catch(e){}
+      try{const j=await jget(WORKER+'/urlhaus/'+encodeURIComponent(x.value));if(j&&j.query_status==='ok')d.uh=j.threat||'listed';}catch(e){}
+    }
+  }catch(e){d.err=e.message;}
+}
+window.WB={
+ extract(){const f=parse($('wb-in').value);let n=0;f.forEach(x=>{if(!W.items.some(y=>y.type===x.type&&y.value===x.value)){W.items.push(x);n++;}});note('extracted '+n+' new IOC(s)');mergeState();render();toast('Added '+n+' IOC(s)');},
+ async enrich(){const q=W.items.filter(x=>!x.enr&&x.type!=='CVE'&&x.type!=='Email');if(!q.length){toast('Nothing to enrich');return;}
+  for(let i=0;i<q.length;i++){$('wb-prog').textContent='Enriching '+(i+1)+'/'+q.length+'…';await enrichOne(q[i]);render();await sleep(1200);}
+  $('wb-prog').textContent='Done';note('enriched '+q.length+' IOC(s)');},
+ async urlscan(i){const x=W.items[i];if(!x)return;if(!confirm('urlscan.io will visit this URL from its own servers (scan is unlisted). Continue?'))return;
+  try{toast('Submitting to urlscan…');const r=await fetch(WORKER+'/urlscan/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:x.value})});const j=await r.json();if(!r.ok||!j.uuid)throw new Error(j.message||j.error||('HTTP '+r.status));
+   x.us={uuid:j.uuid,state:'pending'};render();note('urlscan submitted: '+x.value);
+   for(let t=0;t<14;t++){await sleep(6000);const rr=await fetch(WORKER+'/urlscan/result/'+j.uuid);if(rr.status===404)continue;if(!rr.ok)break;const res=await rr.json(),v=res.verdicts&&res.verdicts.overall||{};x.us={uuid:j.uuid,state:'done',score:v.score||0,mal:!!v.malicious};render();note('urlscan done, score '+x.us.score);return;}
+   toast('urlscan still processing — use the result link later');}catch(e){toast('urlscan: '+e.message);}},
+ copyDefanged(){navigator.clipboard.writeText(W.items.map(x=>defang(x.value,x.type)).join('\n')).then(()=>toast('Copied defanged list'),()=>{});},
+ clear(){W.items=[];render();note('bulk list cleared');},
+ dec(k){const s=$('dc-in').value.trim(),o=$('dc-out');try{
+  if(k==='b64'){o.textContent=atob(s.replace(/\s/g,''));}
+  else if(k==='hex'){o.textContent=s.replace(/0x|\s|\\x/g,'').match(/../g).map(h=>String.fromCharCode(parseInt(h,16))).join('');}
+  else if(k==='url'){o.textContent=decodeURIComponent(s);}
+  else if(k==='ps'){const b=atob(s.replace(/\s/g,''));let r='';for(let i=0;i<b.length;i+=2)r+=String.fromCharCode(b.charCodeAt(i)|(b.charCodeAt(i+1)<<8));o.textContent=r;}
+  else{const f={};for(const c of s)f[c]=(f[c]||0)+1;let h=0;for(const c in f){const p=f[c]/s.length;h-=p*Math.log2(p);}
+   const dom=s.split('.')[0],v=(dom.match(/[aeiou]/gi)||[]).length/Math.max(dom.length,1);
+   o.textContent='Shannon entropy: '+h.toFixed(2)+' bits/char\nLength: '+s.length+'\nDGA-likeness (heuristic): '+(h>3.6&&dom.length>12&&v<0.3?'HIGH':h>3.2&&dom.length>10?'MEDIUM':'LOW');}
+ }catch(e){o.textContent='Decode failed: '+e.message;}},
+ email(){
+  const raw=$('em-in').value.replace(/\r/g,''),i=raw.search(/\n\s*\n/),head=(i>-1?raw.slice(0,i):raw).replace(/\n[ \t]+/g,' '),body=i>-1?raw.slice(i):'';
+  const H={},rec=[];head.split('\n').forEach(l=>{const m=l.match(/^([\w-]+):\s*(.*)$/);if(m){const k=m[1].toLowerCase();if(k==='received')rec.push(m[2]);else H[k]=(H[k]?H[k]+' | ':'')+m[2];}});
+  const addr=s=>{const m=(s||'').match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i);return m?m[0].toLowerCase():'';},dom=a=>a.split('@')[1]||'';
+  const from=addr(H.from),rp=addr(H['return-path']),rt=addr(H['reply-to']),auth=(H['authentication-results']||'')+' '+(H['received-spf']||'');
+  const res=k=>{const m=auth.match(new RegExp(k+'\\s*[=:]\\s*(\\w+)','i'));return m?m[1].toLowerCase():(k==='spf'&&/received-spf/.test(Object.keys(H).join())?'see header':'not found');};
+  const spf=res('spf'),dkim=res('dkim'),dmarc=res('dmarc'),flags=[];
+  if(from&&rp&&dom(from)!==dom(rp))flags.push('Return-Path domain ('+dom(rp)+') ≠ From domain ('+dom(from)+')');
+  if(from&&rt&&dom(from)!==dom(rt))flags.push('Reply-To domain ('+dom(rt)+') ≠ From domain ('+dom(from)+')');
+  [['SPF',spf],['DKIM',dkim],['DMARC',dmarc]].forEach(([n,v])=>{if(/fail|softfail|none|permerror|temperror/.test(v))flags.push(n+' = '+v);});
+  const hops=rec.reverse().map((r,n)=>{const ip=(r.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g)||[]).filter(p=>!priv(p));const fr=(r.match(/from\s+(\S+)/i)||[])[1]||'?',by=(r.match(/by\s+(\S+)/i)||[])[1]||'?',dt=(r.match(/;\s*(.+)$/)||[])[1]||'';return{n:n+1,fr,by,ip,dt};});
+  W.emailIocs=parse(head+'\n'+body).filter(x=>x.type!=='Domain'||true);
+  const pill=v=>'<span class="wb-pill '+(v==='pass'?'wb-c':/fail|softfail/.test(v)?'wb-m':'wb-s')+'">'+E(v)+'</span>';
+  $('em-out').innerHTML='<div class="card mbottom"><div class="card-body"><div class="wb-row" style="margin:0">SPF '+pill(spf)+' DKIM '+pill(dkim)+' DMARC '+pill(dmarc)+'</div>'+
+   '<div class="wb-note">From: '+E(from||'—')+' · Return-Path: '+E(rp||'—')+' · Reply-To: '+E(rt||'—')+' · Subject: '+E(H.subject||'—')+'</div>'+
+   (flags.length?'<div class="wb-pre" style="border-color:var(--red)">'+flags.map(f=>'⚠ '+E(f)).join('\n')+'</div>':'<div class="wb-note">No mismatches or auth failures detected.</div>')+'</div></div>'+
+   '<div class="card mbottom"><div class="card-header"><div class="card-title"><div class="card-title-bar cyan"></div>Hop chain (oldest → newest)</div></div><div class="tbl-wrap" style="padding:0 14px 14px"><table class="tbl"><thead><tr><th>#</th><th>From</th><th>By</th><th>Public IPs</th><th>Time</th></tr></thead><tbody>'+
+   (hops.map(h=>'<tr><td>'+h.n+'</td><td>'+E(h.fr)+'</td><td>'+E(h.by)+'</td><td>'+E(h.ip.join(', ')||'—')+'</td><td>'+E(h.dt)+'</td></tr>').join('')||'<tr><td colspan="5">No Received headers</td></tr>')+'</tbody></table></div></div>'+
+   '<div class="wb-note">Extracted '+W.emailIocs.length+' indicator(s) from headers/body.</div>';
+  note('email analyzed: SPF '+spf+', DKIM '+dkim+', DMARC '+dmarc+', '+flags.length+' flag(s)');},
+ emailPush(){(W.emailIocs||[]).forEach(x=>{if(!W.items.some(y=>y.type===x.type&&y.value===x.value))W.items.push(x);});mergeState();render();note('pushed email IOCs to bulk list');switchMainTab('work');},
+ rules(){
+  const g=t=>W.items.filter(x=>x.type===t).map(x=>x.value),ips=[...new Set(g('IPv4').concat(state.iocs.ips))],doms=[...new Set(g('Domain').concat(state.iocs.domains))],
+   h=[...new Set(g('SHA256').concat(g('SHA1'),g('MD5'),state.iocs.hashes))],urls=g('URL'),q=a=>a.map(x=>'"'+x+'"').join(', '),y=(a,p)=>a.map(x=>p+"- '"+x+"'").join('\n'),B=[];
+  const blk=(t,s)=>B.push('<div class="wb-note" style="margin-top:12px"><b>'+E(t)+'</b></div><div class="wb-pre">'+E(s)+'</div>');
+  if(ips.length){blk('Sigma — network connections','title: Connection to known-bad IPs\nstatus: experimental\nlogsource:\n  category: network_connection\ndetection:\n  selection:\n    DestinationIp:\n'+y(ips,'      ')+'\n  condition: selection\nlevel: high');
+   blk('Splunk SPL','index=* (dest_ip IN ('+q(ips)+'))\n| stats count min(_time) as first max(_time) as last by src_ip, dest_ip, dest_port');
+   blk('KQL (Defender/Sentinel)','DeviceNetworkEvents\n| where RemoteIP in ('+q(ips)+')\n| project Timestamp, DeviceName, InitiatingProcessFileName, RemoteIP, RemotePort');
+   blk('Elastic (KQL)','destination.ip : ('+ips.map(x=>'"'+x+'"').join(' or ')+')');}
+  if(doms.length){blk('Sigma — DNS queries','title: DNS query to known-bad domains\nstatus: experimental\nlogsource:\n  category: dns_query\ndetection:\n  selection:\n    QueryName|endswith:\n'+y(doms,'      ')+'\n  condition: selection\nlevel: high');
+   blk('Splunk SPL','index=* sourcetype=*dns* ('+doms.map(d=>'query="*'+d+'"').join(' OR ')+')\n| stats count by src_ip, query');
+   blk('KQL','DnsEvents\n| where Name has_any ('+q(doms)+')\n| project TimeGenerated, Computer, ClientIP, Name');
+   blk('Elastic (KQL)','dns.question.name : ('+doms.map(x=>'"*'+x+'"').join(' or ')+')');}
+  if(urls.length)blk('KQL — URL hits','DeviceNetworkEvents\n| where RemoteUrl has_any ('+q(urls)+')');
+  if(h.length){blk('Sigma — hashes','title: Known-bad file hash\nstatus: experimental\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection:\n    Hashes|contains:\n'+y(h,'      ')+'\n  condition: selection\nlevel: critical');
+   blk('KQL','DeviceFileEvents\n| where SHA256 in~ ('+q(h)+') or SHA1 in~ ('+q(h)+') or MD5 in~ ('+q(h)+')');
+   blk('Elastic (KQL)','file.hash.sha256 : ('+h.map(x=>'"'+x+'"').join(' or ')+')');}
+  $('dt-out').innerHTML=B.join('')||'<div class="wb-note">No IPs, domains, URLs or hashes yet.</div>';note('detection rules generated');},
+ navLayer(){const t=[...new Set(state.iocs.mitre||[])];if(!t.length){toast('No MITRE techniques yet');return;}
+  dl('attack-layer.json',JSON.stringify({name:'JDLThreatIntel',versions:{attack:'15',navigator:'5.1.0',layer:'4.5'},domain:'enterprise-attack',techniques:t.map(id=>({techniqueID:id,score:1,color:'#ff6666'}))},null,2));},
+ saveCase(){dl('case-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({v:1,saved:new Date().toISOString(),items:W.items,log:W.log,mitre:state.iocs.mitre},null,2));note('case saved');},
+ loadCase(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);W.items=Array.isArray(j.items)?j.items.filter(x=>x&&typeof x.value==='string'&&typeof x.type==='string'):[];W.log=Array.isArray(j.log)?j.log.map(String):[];if(Array.isArray(j.mitre))state.iocs.mitre=j.mitre.map(String);mergeState();render();note('case loaded');toast('Case loaded');}catch(e){toast('Invalid case file');}};r.readAsText(f);inp.value='';},
+ stix(){const pat=x=>x.type==='IPv4'?"[ipv4-addr:value = '"+x.value+"']":x.type==='Domain'?"[domain-name:value = '"+x.value+"']":x.type==='URL'?"[url:value = '"+x.value.replace(/'/g,"\\'")+"']":x.type==='Email'?"[email-addr:value = '"+x.value+"']":/^(MD5|SHA1|SHA256)$/.test(x.type)?"[file:hashes.'"+(x.type==='SHA256'?'SHA-256':x.type==='SHA1'?'SHA-1':'MD5')+"' = '"+x.value+"']":null;
+  const now=new Date().toISOString(),objs=W.items.filter(x=>pat(x)).map(x=>({type:'indicator',spec_version:'2.1',id:'indicator--'+crypto.randomUUID(),created:now,modified:now,name:x.type+': '+x.value,description:x.notes||'',pattern:pat(x),pattern_type:'stix',valid_from:now,labels:(x.tags||'').split(',').map(s=>s.trim()).filter(Boolean)}));
+  dl('iocs.stix.json',JSON.stringify({type:'bundle',id:'bundle--'+crypto.randomUUID(),objects:objs},null,2));note('STIX bundle exported ('+objs.length+')');}
+};
+function dl(n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);}
+// sandbox upload warning
+window.addEventListener('load',()=>{const o=window.runSandbox;if(typeof o==='function')window.runSandbox=function(){if(!confirm('Sandbox submissions (Triage / ANY.RUN) may be PUBLIC or shared with the vendor. Do not upload customer or sensitive files. Continue?'))return;return o.apply(this,arguments);};});
 })();
 </script>
 </body>
