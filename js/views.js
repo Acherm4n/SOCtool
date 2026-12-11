@@ -413,7 +413,7 @@ VIEWS.ip = {
       return `<div class="stack">
         ${cardB('Network information', kv([['IP address', d.value, 'mono'], ['Version', 'IPv' + (ab.ipVersion || (d.value.includes(':') ? 6 : 4))], ['Country', ab.countryCode ? flag(ab.countryCode) + ' ' + (ab.countryName || ab.countryCode) : d.otx?.country_name], ['ISP', ab.isp], ['ASN', d.otx?.asn], ['Usage type', ab.usageType], ['Domain', ab.domain], ['Hostnames', (ab.hostnames || []).concat(sh?.hostnames || []).filter((x, i, a) => a.indexOf(x) === i).join(', ')], ['Public', ab.isPublic == null ? '' : ab.isPublic ? t('Yes') : t('No')], ['Tor exit node', ab.isTor == null ? '' : ab.isTor ? t('Yes') : t('No')]]))}
         ${sh ? card('Exposed services (Shodan InternetDB)', `<div class="card-b">${kv([['Open ports', sh.ports?.length ? `<div class="tags" style="margin:0">${sh.ports.map(p => `<span class="tag acc mono">${esc(p)}</span>`).join('')}</div>` : t('None seen'), 'html'], ['Software (CPE)', (sh.cpes || []).join(', ')], ['Tags', (sh.tags || []).join(', ')], ['Vulnerabilities', sh.vulns?.length ? sh.vulns.slice(0, 40).map(c => `<a href="https://nvd.nist.gov/vuln/detail/${esc(c)}" target="_blank" rel="noopener noreferrer">${esc(c)}</a>`).join(', ') : '', 'html']])}</div>`) : ''}
-        ${d.gn ? cardB('GreyNoise', kv([['Classification', d.gn.classification], ['Name', d.gn.name], ['Internet noise', d.gn.noise ? t('Yes — scans the internet') : t('No')], ['Known benign service (RIOT)', d.gn.riot ? t('Yes') : t('No')], ['Last seen', d.gn.last_seen], ['Message', d.gn.message]]), d.gn.link ? `<a class="btn sm" href="${esc(d.gn.link)}" target="_blank" rel="noopener noreferrer">${I.ext}${esc(t('Open'))}</a>` : '') : ''}
+        ${d.gn ? cardB('GreyNoise', kv([['Classification', d.gn.classification], ['Name', d.gn.name], ['Internet noise', d.gn.noise ? t('Yes — scans the internet') : t('No')], ['Known benign service (RIOT)', d.gn.riot ? t('Yes') : t('No')], ['Last seen', d.gn.last_seen], ['Message', d.gn.message]]), safeUrl(d.gn.link) ? `<a class="btn sm" href="${esc(safeUrl(d.gn.link))}" target="_blank" rel="noopener noreferrer">${I.ext}${esc(t('Open'))}</a>` : '') : ''}
         ${otxCard(d.otx)}${pivotCard('ip', d.value)}</div>`;
     }
     // detection: per-source verdict list + abuse category chart
@@ -600,9 +600,9 @@ VIEWS.url = {
     if (!confirm(t('urlscan.io will visit this URL from its own servers (unlisted scan). Continue?'))) return;
     d.us = { state: 'pending' }; App.refreshPart('#us-card', () => this.scanCard(d));
     try {
-      const r = await fetch(WORKER + '/urlscan/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: d.value }) });
+      const r = await fetch(WORKER + '/urlscan/submit', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await Turnstile.headers()), body: JSON.stringify({ url: d.value }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.uuid) throw new Error(j.message || j.error || 'HTTP ' + r.status);
+      if (!r.ok || !/^[0-9a-f-]{36}$/i.test(j.uuid || '')) throw new Error(String(j.error || j.message || 'HTTP ' + r.status).slice(0, 200));
       d.us = { state: 'pending', uuid: j.uuid };
       Case.log('urlscan submitted: ' + d.value);
       for (let i = 0; i < 16; i++) {
@@ -649,12 +649,12 @@ const Sandbox = {
     const d = raw || {};
     if (engine === 'triage') {
       return {
-        score: d.triage_score ?? d.score ?? null, families: d.triage_families || d.families || [], url: d.triage_url || null,
+        score: d.triage_score ?? d.score ?? null, families: d.triage_families || d.families || [], url: safeUrl(d.triage_url),
         processes: (d.process_list || []).map(p => ({ name: p.name || 'unknown', pid: p.pid || '', parent: p.parent || '' })),
         network: (d.network_connections || []).map(n => ({ ip: n.ip || '', host: n.host || '', port: n.port || '', proto: n.protocol || 'TCP' })).filter(n => n.ip || n.host),
         files: (d.files_created || d.dropped_files || []).map(f => ({ name: f.name || f.path || 'unknown', size: f.size || 0 })),
         techniques: (d.attack_techniques || []).map(x => ({ id: x.id || x.technique_id || '', name: x.name || '' })).filter(x => x.id || x.name),
-        shots: (d.screenshots || []).map(s => s.url || s).filter(s => typeof s === 'string'),
+        shots: (d.screenshots || []).map(s => safeUrl(s.url || s)).filter(Boolean),
       };
     }
     const rp = d.processes || d.process_list || d.processList || [];
@@ -663,12 +663,12 @@ const Sandbox = {
     const rs = d.signatures || d.attack_techniques || d.mitre || [];
     const ss = d.content?.screenshots || d.screenshots || [];
     return {
-      score: d.scores?.verdict?.score != null ? Math.round(d.scores.verdict.score / 10) : (d.score ?? null), families: d.tags || d.malware_families || [], url: d.permanentUrl || d.url || null,
+      score: d.scores?.verdict?.score != null ? Math.round(d.scores.verdict.score / 10) : (d.score ?? null), families: d.tags || d.malware_families || [], url: safeUrl(d.permanentUrl || d.url),
       processes: rp.map(p => ({ name: p.name || p.image || p.fileName || 'unknown', pid: p.pid || '', parent: p.parentName || p.ppid || '' })),
       network: rn.map(n => ({ ip: n.ip || n.dst_ip || '', host: n.host || n.domain || n.hostname || '', port: n.port || n.dst_port || '', proto: n.protocol || n.proto || 'TCP' })).filter(n => n.ip || n.host),
       files: rf.map(f => ({ name: f.name || f.fileName || f.path || 'unknown', size: f.size || 0 })),
       techniques: rs.map(s => ({ id: s.mitre_attack || s.technique_id || s.id || (s.tags || []).find?.(x => /^T\d{4}/.test(x)) || '', name: s.name || s.title || '' })).filter(x => x.id || x.name),
-      shots: ss.map(s => s.url || s.src || (typeof s === 'string' ? s : '')).filter(Boolean),
+      shots: ss.map(s => safeUrl(s.url || s.src || s)).filter(Boolean),
     };
   },
   panel(d) {
@@ -713,13 +713,14 @@ const Sandbox = {
   setRun(patch) { this.run = Object.assign(this.run || {}, patch); App.refreshSandbox(); },
   async submit(hash, file) {
     if (!file) { toast(t('Choose the sample file first')); return; }
+    if (file.size > MAX_UPLOAD_BYTES) { toast(t('File too large — the limit is {n} MB', { n: MAX_UPLOAD_BYTES / 1048576 })); return; }
     if (!confirm(t('Sandbox submissions (Triage / ANY.RUN) may be PUBLIC or shared with the vendor. Do not upload customer or sensitive files. Continue?'))) return;
     this.run = { hash, state: 'uploading', pct: 5, phase: t('Uploading sample…'), taskId: null };
     App.refreshSandbox();
     try {
       const fd = new FormData(); fd.append('file', file);
-      const r = await fetch(WORKER + '/sandbox/' + this.engine, { method: 'POST', body: fd });
-      if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.error || j.message || ''; } catch (e) { /* ignore */ } throw new Error(t('Submission failed') + ' (HTTP ' + r.status + ')' + (m ? ': ' + m : '')); }
+      const r = await fetch(WORKER + '/sandbox/' + this.engine, { method: 'POST', headers: await Turnstile.headers(), body: fd });
+      if (!r.ok) { let m = ''; try { const j = await r.json(); m = String(j.error || j.message || '').slice(0, 200); } catch (e) { /* ignore */ } throw new Error(t('Submission failed') + ' (HTTP ' + r.status + ')' + (m ? ': ' + m : '')); }
       const j = await r.json();
       const id = j?.data?.taskid || j?.data?.taskId || j?.data?.id || j?.taskid || j?.taskId || j?.id || null;
       if (!id) { if (j?.data?.status === 'completed') return this.finish(hash, this.engine, null, j.data); throw new Error(t('The sandbox did not return a task ID')); }
@@ -760,12 +761,12 @@ const Sandbox = {
   },
   finish(hash, engine, id, raw) {
     const n = this.normalize(engine, raw);
-    const rec = Object.assign({ hash, engine, taskId: id, ts: new Date().toISOString() }, n);
+    const rec = sanitizeSandbox(Object.assign({ hash, engine, taskId: id, ts: new Date().toISOString() }, n));
     Case.d.sandbox = Case.d.sandbox.filter(s => s.hash !== hash); Case.d.sandbox.unshift(rec);
     Case.addMitre(n.techniques.map(x => x.id).filter(Boolean));
     n.network.forEach(c => {
-      if (c.ip && !isPrivateIP(c.ip) && !Case.find('ip', c.ip)) Case.upsert({ kind: 'ip', value: c.ip, verdict: 'unk', signal: t('Contacted by sample'), source: 'sandbox' });
-      if (c.host && !Case.find('domain', c.host)) Case.upsert({ kind: 'domain', value: c.host, verdict: 'unk', signal: t('Contacted by sample'), source: 'sandbox' });
+      if (c.ip && detect(c.ip)?.kind === 'ip' && !isPrivateIP(c.ip) && !Case.find('ip', c.ip)) Case.upsert({ kind: 'ip', value: c.ip, verdict: 'unk', signal: t('Contacted by sample'), source: 'sandbox' });
+      if (c.host && detect(c.host)?.kind === 'domain' && !Case.find('domain', c.host)) Case.upsert({ kind: 'domain', value: c.host, verdict: 'unk', signal: t('Contacted by sample'), source: 'sandbox' });
     });
     Case.log('sandbox finished (' + engine + ') score ' + (n.score ?? '—') + ' for ' + hash);
     this.run = null;

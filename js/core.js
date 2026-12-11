@@ -2,6 +2,9 @@
 'use strict';
 
 const WORKER = 'https://soc-backend.johndominicklimpag.workers.dev';
+// Cloudflare Turnstile site key (public). Leave empty until TURNSTILE_SECRET is set on the Worker.
+const TURNSTILE_SITEKEY = '';
+const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
 const OTX = 'https://otx.alienvault.com/api/v1/indicators';
 
 /* ── DOM / format helpers ─────────────────────────────────────────── */
@@ -99,7 +102,7 @@ function detect(q) {
   if (/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(q)) return { kind: 'file', value: q.toLowerCase() };
   if (RE_IPV4.test(q)) return { kind: 'ip', value: q };
   if (isIPv6(q)) return { kind: 'ip', value: q.toLowerCase() };
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(q)) return { kind: 'url', value: q };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(q) && !/^[^/]+:\d+(\/|$)/.test(q)) { try { const u = new URL(q); return /^https?:$/.test(u.protocol) && q.length <= 2048 ? { kind: 'url', value: q } : null; } catch (e) { return null; } }
   const host = q.split(/[/?#]/)[0].replace(/\.$/, '').toLowerCase();
   if (RE_DOMAIN.test(host)) {
     if (q.length > host.length + 1) return { kind: 'url', value: 'http://' + q };
@@ -145,10 +148,13 @@ const VERDICT = {
   unk: { label: 'Unknown', rank: 0 },
 };
 const vLabel = v => t(VERDICT[v]?.label || 'Unknown');
-const vPill = v => `<span class="pill ${v || 'unk'}">${esc(vLabel(v))}</span>`;
+const vPill = v => { const k = VERDICT[v] ? v : 'unk'; return `<span class="pill ${k}">${esc(vLabel(k))}</span>`; };
 const KIND_LABEL = { file: 'File', ip: 'IP address', domain: 'Domain', url: 'URL', email: 'Email', cve: 'CVE' };
 const kLabel = k => t(KIND_LABEL[k] || k);
-const routeFor = (kind, value, tab) => '#/' + kind + '/' + encodeURIComponent(value) + (tab ? '/' + tab : '');
+const ROUTE_KINDS = ['file', 'ip', 'domain', 'url'];
+const routeFor = (kind, value, tab) => ROUTE_KINDS.includes(kind) ? '#/' + kind + '/' + encodeURIComponent(value) + (tab ? '/' + encodeURIComponent(tab) : '') : '#/';
+// Only http(s) links from provider data may become clickable.
+const safeUrl = u => { try { const x = new URL(String(u)); return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : null; } catch (e) { return null; } };
 
 /* ── Persistent stores ────────────────────────────────────────────── */
 const store = {
@@ -158,7 +164,7 @@ const store = {
 
 const Recent = {
   KEY: 'jdl_recent_v4',
-  list() { return store.get(this.KEY, []); },
+  list() { const l = store.get(this.KEY, []); return (Array.isArray(l) ? l : []).filter(x => x && CASE_KINDS.includes(x.kind) && typeof x.value === 'string').slice(0, 10).map(x => ({ kind: x.kind, value: x.value.slice(0, 2048), verdict: VERDICT[x.verdict] ? x.verdict : 'unk', ts: Number(x.ts) || 0 })); },
   add(kind, value, verdict) {
     const l = this.list().filter(x => !(x.kind === kind && x.value === value));
     l.unshift({ kind, value, verdict, ts: Date.now() });
@@ -167,14 +173,50 @@ const Recent = {
   clear() { store.set(this.KEY, []); },
 };
 
+/* ── Case data validation ─────────────────────────────────────────────
+   Case data comes from localStorage or imported files, so it is untrusted:
+   only known kinds/verdicts are kept and every field is coerced to a bounded string. */
+const CASE_KINDS = ['file', 'ip', 'domain', 'url'];
+const bstr = (v, n = 500) => (v == null ? '' : String(v)).slice(0, n);
+function sanitizeItem(x) {
+  if (!x || typeof x !== 'object' || !CASE_KINDS.includes(x.kind) || typeof x.value !== 'string' || !x.value) return null;
+  return { kind: x.kind, value: x.value.slice(0, 2048), verdict: VERDICT[x.verdict] ? x.verdict : 'unk', signal: bstr(x.signal), label: bstr(x.label, 200), notes: bstr(x.notes, 5000), source: bstr(x.source, 20), added: Number(x.added) || Date.now() };
+}
+function sanitizeSandbox(s) {
+  if (!s || typeof s !== 'object' || typeof s.hash !== 'string') return null;
+  const arr = (a, n) => Array.isArray(a) ? a.slice(0, n) : [];
+  return {
+    hash: s.hash.slice(0, 128), engine: s.engine === 'anyrun' ? 'anyrun' : 'triage', taskId: bstr(s.taskId, 64),
+    ts: typeof s.ts === 'string' && !isNaN(Date.parse(s.ts)) ? s.ts : new Date().toISOString(),
+    score: typeof s.score === 'number' ? s.score : null, url: safeUrl(s.url),
+    families: arr(s.families, 20).map(f => bstr(f, 100)),
+    processes: arr(s.processes, 500).map(p => ({ name: bstr(p && p.name, 260) || 'unknown', pid: bstr(p && p.pid, 16), parent: bstr(p && p.parent, 260) })),
+    network: arr(s.network, 500).map(n => ({ ip: bstr(n && n.ip, 64), host: bstr(n && n.host, 253), port: bstr(n && n.port, 8), proto: bstr(n && (n.proto || n.protocol), 16) })),
+    files: arr(s.files, 500).map(f => ({ name: bstr(f && f.name, 260), size: Number(f && f.size) || 0 })),
+    techniques: arr(s.techniques, 300).map(x => ({ id: bstr(x && x.id, 16), name: bstr(x && x.name, 200) })),
+    shots: arr(s.shots, 5).map(safeUrl).filter(Boolean),
+  };
+}
+function sanitizeCase(d) {
+  const an = store.get('jdl_analyst', {});
+  const o = { id: null, created: null, items: [], mitre: [], sandbox: [], log: [], analyst: an && typeof an === 'object' ? { name: bstr(an.name, 80), title: bstr(an.title, 80) } : {} };
+  if (!d || typeof d !== 'object') return o;
+  o.id = typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : null;
+  o.created = typeof d.created === 'string' && !isNaN(Date.parse(d.created)) ? d.created : null;
+  o.items = (Array.isArray(d.items) ? d.items : []).slice(0, 5000).map(sanitizeItem).filter(Boolean);
+  o.mitre = (Array.isArray(d.mitre) ? d.mitre : []).map(String).filter(m => /^T\d{4}(\.\d{3})?$/.test(m)).slice(0, 500);
+  o.sandbox = (Array.isArray(d.sandbox) ? d.sandbox : []).slice(0, 100).map(sanitizeSandbox).filter(Boolean);
+  o.log = (Array.isArray(d.log) ? d.log : []).slice(-400).map(x => bstr(x, 500));
+  if (d.analyst && typeof d.analyst === 'object') o.analyst = { name: bstr(d.analyst.name, 80), title: bstr(d.analyst.title, 80) };
+  return o;
+}
+
 const Case = {
   KEY: 'jdl_case_v4',
   d: null,
   blank() { return { id: null, created: null, items: [], mitre: [], sandbox: [], log: [], analyst: store.get('jdl_analyst', {}) || {} }; },
   load() {
-    const d = store.get(this.KEY, null);
-    this.d = Object.assign(this.blank(), d || {});
-    ['items', 'mitre', 'sandbox', 'log'].forEach(k => { if (!Array.isArray(this.d[k])) this.d[k] = []; });
+    this.d = sanitizeCase(store.get(this.KEY, null));
     return this;
   },
   ensureId() {
@@ -207,11 +249,11 @@ const Case = {
 }.load();
 
 /* ── External pivots ──────────────────────────────────────────────── */
-function pivots(kind, v) {
-  const e = encodeURIComponent(v);
+function pivots(kind, raw) {
+  const e = encodeURIComponent(raw), v = e;
   if (kind === 'ip') return [['VirusTotal', 'https://www.virustotal.com/gui/ip-address/' + v], ['AbuseIPDB', 'https://www.abuseipdb.com/check/' + v], ['GreyNoise', 'https://viz.greynoise.io/ip/' + v], ['Shodan', 'https://www.shodan.io/host/' + v], ['Censys', 'https://search.censys.io/hosts/' + v], ['AlienVault OTX', 'https://otx.alienvault.com/indicator/ip/' + v], ['IPinfo', 'https://ipinfo.io/' + v]];
   if (kind === 'domain') return [['VirusTotal', 'https://www.virustotal.com/gui/domain/' + v], ['urlscan.io', 'https://urlscan.io/search/#domain%3A' + e], ['crt.sh', 'https://crt.sh/?q=' + e], ['AlienVault OTX', 'https://otx.alienvault.com/indicator/domain/' + v], ['SecurityTrails', 'https://securitytrails.com/domain/' + v + '/dns'], ['WHOIS', 'https://who.is/whois/' + v]];
-  if (kind === 'url') return [['VirusTotal', 'https://www.virustotal.com/gui/search/' + e], ['urlscan.io', 'https://urlscan.io/search/#' + encodeURIComponent('page.url:"' + v + '"')], ['URLhaus', 'https://urlhaus.abuse.ch/browse.php?search=' + e], ['Google Safe Browsing', 'https://transparencyreport.google.com/safe-browsing/search?url=' + e]];
+  if (kind === 'url') return [['VirusTotal', 'https://www.virustotal.com/gui/search/' + e], ['urlscan.io', 'https://urlscan.io/search/#' + encodeURIComponent('page.url:"' + raw + '"')], ['URLhaus', 'https://urlhaus.abuse.ch/browse.php?search=' + e], ['Google Safe Browsing', 'https://transparencyreport.google.com/safe-browsing/search?url=' + e]];
   if (kind === 'file') return [['VirusTotal', 'https://www.virustotal.com/gui/file/' + v], ['MalwareBazaar', 'https://bazaar.abuse.ch/browse.php?search=' + (v.length === 64 ? 'sha256%3A' : v.length === 40 ? 'sha1%3A' : 'md5%3A') + v], ['Hybrid Analysis', 'https://www.hybrid-analysis.com/search?query=' + v], ['Triage', 'https://tria.ge/s?q=' + v], ['AlienVault OTX', 'https://otx.alienvault.com/indicator/file/' + v], ['ANY.RUN', 'https://app.any.run/submissions/#filehash:' + v]];
   if (kind === 'cve') return [['NVD', 'https://nvd.nist.gov/vuln/detail/' + v], ['CISA KEV', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=' + v]];
   return [];
@@ -295,3 +337,30 @@ function ring(num, den, v, top, bottom) {
   const fill = v === 'cln' ? 1 : (v === 'unk' ? 0 : Math.max(p, .04));
   return `<svg viewBox="0 0 104 104" class="ring"><circle cx="52" cy="52" r="${r}" class="ring-bg"/><circle cx="52" cy="52" r="${r}" class="ring-fg" style="stroke:${col};stroke-dasharray:${c};stroke-dashoffset:${c * (1 - fill)}"/></svg><div class="ring-txt"><b style="color:${col}">${esc(top)}</b><span>${esc(bottom)}</span></div>`;
 }
+
+/* ── Turnstile (bot check for uploads and scans) ─────────────────────── */
+const Turnstile = {
+  _p: null,
+  _load() {
+    if (this._p) return this._p;
+    this._p = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      sc.async = true; sc.onload = () => res(window.turnstile); sc.onerror = () => { this._p = null; rej(new Error('Bot check could not load')); };
+      document.head.appendChild(sc);
+    });
+    return this._p;
+  },
+  // Resolves to request headers ({} when Turnstile is not configured).
+  async headers() {
+    if (!TURNSTILE_SITEKEY) return {};
+    const ts = await this._load();
+    let box = document.getElementById('ts-box');
+    if (!box) { box = document.createElement('div'); box.id = 'ts-box'; box.className = 'ts-box'; document.body.appendChild(box); }
+    const token = await new Promise((res, rej) => {
+      box.innerHTML = '';
+      ts.render(box, { sitekey: TURNSTILE_SITEKEY, appearance: 'interaction-only', callback: res, 'error-callback': () => rej(new Error('Bot check failed')), 'timeout-callback': () => rej(new Error('Bot check timed out')) });
+    });
+    return { 'X-Turnstile-Token': token };
+  },
+};
