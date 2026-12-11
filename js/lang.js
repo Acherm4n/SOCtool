@@ -616,6 +616,7 @@
     ['Export downloaded', 'Na-download ang export', 'Exportación descargada'],
     ['Case loaded', 'Na-load ang kaso', 'Caso cargado'],
     ['That is not a valid case file', 'Hindi iyan valid na case file', 'No es un archivo de caso válido'],
+    ['File too large — the limit is {n} MB', 'Masyadong malaki ang file — ang limit ay {n} MB', 'Archivo demasiado grande — el límite es {n} MB'],
     ['Start a new case? The current case will be cleared from this browser — save it first if you need it.', 'Magsimula ng bagong kaso? Buburahin sa browser na ito ang kasalukuyang kaso — i-save muna kung kailangan mo.', '¿Empezar un caso nuevo? El caso actual se borrará de este navegador; guárdalo antes si lo necesitas.'],
     ['New case started', 'Nagsimula ang bagong kaso', 'Caso nuevo iniciado'],
     ['lookup', 'paghahanap', 'búsqueda'],

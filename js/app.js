@@ -25,7 +25,8 @@ const App = {
       return;
     }
     const V = VIEWS[r.name];
-    if (!V || !r.arg) { main.innerHTML = this.notFound(); return; }
+    // Route values come from the URL, so only well-formed indicators of the right kind are looked up.
+    if (!V || !r.arg || r.arg.length > 2048 || detect(r.arg)?.kind !== r.name) { main.innerHTML = this.notFound(); return; }
     const key = r.name + '|' + r.arg, tab = r.tab || 'detection';
     $('#nav-q').value = r.arg;
     if (!Cache[key]) {
