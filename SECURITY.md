@@ -53,7 +53,7 @@ Rate limits are declared in `wrangler.toml` (`[[ratelimits]]`); adjust the limit
 
 ### Turnstile (recommended)
 
-1. Cloudflare dashboard → Turnstile → add a widget for `acherm4n.github.io` (mode: Managed or Invisible).
+1. Cloudflare dashboard → Turnstile → add a widget for `jdlimpag.github.io` (mode: Managed or Invisible).
 2. Put the **site key** in `js/core.js` (`TURNSTILE_SITEKEY`).
 3. Put the **secret key** on the Worker: `npx wrangler secret put TURNSTILE_SECRET`.
 

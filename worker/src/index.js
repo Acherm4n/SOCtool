@@ -18,7 +18,7 @@
  * Vars (wrangler.toml): ALLOWED_ORIGINS, MAX_UPLOAD_MB, TURNSTILE_HOSTNAME
  */
 
-const DEFAULT_ORIGINS = ["https://acherm4n.github.io"]
+const DEFAULT_ORIGINS = ["https://jdlimpag.github.io"]
 const UPSTREAM_TIMEOUT_MS = 20000
 const MAX_JSON_BYTES = 8 * 1024
 const MAX_URL_LEN = 2048
