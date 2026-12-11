@@ -2,8 +2,8 @@
 'use strict';
 
 const WORKER = 'https://soc-backend.johndominicklimpag.workers.dev';
-// Cloudflare Turnstile site key (public). Leave empty until TURNSTILE_SECRET is set on the Worker.
-const TURNSTILE_SITEKEY = '';
+// Cloudflare Turnstile site key (public). Must match the widget whose secret is TURNSTILE_SECRET on the Worker.
+const TURNSTILE_SITEKEY = '0x4AAAAAAGqSpwruFGOXJf9F';
 const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
 const OTX = 'https://otx.alienvault.com/api/v1/indicators';
 
